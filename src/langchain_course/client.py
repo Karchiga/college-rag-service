@@ -13,6 +13,7 @@ def get_llm() -> ChatOpenAI:
         model=CHAT_MODEL,
         base_url=OPENROUTER_BASE_URL,
         api_key=get_api_key(),
+        temperature=0,
         timeout=60,
         max_retries=2,
     )
