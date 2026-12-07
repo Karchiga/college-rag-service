@@ -1,22 +1,37 @@
+import re
+
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnablePassthrough
 
 from langchain_course.client import get_embeddings, get_llm
+from langchain_course.prompts import answer_prompt
 from langchain_course.store import get_vector_store
 
-prompt = ChatPromptTemplate.from_messages([
-    (
-        "system",
-        "Ты помощник Колледжа инновационных технологий для абитуриентов и студентов. "
-        "Отвечай кратко и по-русски, опираясь только на контекст ниже. "
-        "Если в контексте нет ответа, так и скажи и посоветуй обратиться в приёмную комиссию. "
-        "Не придумывай данные.\n\nКонтекст:\n{context}",
-    ),
-    ("human", "{question}"),
-])
-
+llm = get_llm()
 retriever = get_vector_store(get_embeddings()).as_retriever(search_kwargs={"k": 4})
+
+rewrite_prompt = ChatPromptTemplate.from_template(
+    "Ты помогаешь искать информацию в базе знаний Колледжа инновационных технологий "
+    "(специальности, поступление, документы, стипендии, обучение, контакты). "
+    "Сформулируй короткий поисковый запрос, который лучше всего подходит, чтобы найти ответ "
+    "на вопрос ниже. Убери всё, что не относится к вопросу, сохрани ключевые слова. "
+    "Верни только запрос, заключённый в символы '**'.\n\n"
+    "Вопрос: {question}\nЗапрос:"
+)
+
+
+def extract_query(text: str) -> str:
+    match = re.search(r"\*\*(.+?)\*\*", text, flags=re.DOTALL)
+    return (match.group(1) if match else text).strip(" \n\"'")
+
+
+def print_query(query: str) -> str:
+    print(f"[поисковый запрос] {query}")
+    return query
+
+
+rewriter = rewrite_prompt | llm | StrOutputParser() | extract_query | print_query
 
 
 def format_docs(docs) -> str:
@@ -24,9 +39,9 @@ def format_docs(docs) -> str:
 
 
 chain = (
-    {"context": retriever | format_docs, "question": RunnablePassthrough()}
-    | prompt
-    | get_llm()
+    {"context": rewriter | retriever | format_docs, "question": RunnablePassthrough()}
+    | answer_prompt
+    | llm
     | StrOutputParser()
 )
 
