@@ -7,9 +7,7 @@ SEPARATOR = r"\r?\n=====\r?\n"
 
 
 def load_chunks(path: Path) -> list[Document]:
-    """Читает файл и делит его на чанки по строке =====."""
     text = path.read_text(encoding="utf-8")
-
     chunks = []
     for part in re.split(SEPARATOR, text):
         part = part.strip()

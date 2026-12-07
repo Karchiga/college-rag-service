@@ -5,6 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.165.2",
     "langchain>=1.5.2",
     "langchain-chroma>=1.2.0",
     "langchain-community>=0.4.2",
@@ -15,6 +16,7 @@ dependencies = [
     "langchain-text-splitters>=1.2.0",
     "langgraph>=1.2.24",
     "sqlalchemy[asyncio]>=2.1.9",
+    "uvicorn[standard]>=0.55.0",
 ]
 
 [project.scripts]

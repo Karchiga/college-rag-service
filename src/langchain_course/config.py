@@ -23,6 +23,4 @@ ADMISSIONS_CONTACTS = (
 )
 
 def get_api_key() -> str:
-    if "OPENROUTER_API_KEY" not in os.environ:
-        os.environ["OPENROUTER_API_KEY"] = getpass.getpass("Enter your OpenRouter API key: ")
     return os.environ["OPENROUTER_API_KEY"]

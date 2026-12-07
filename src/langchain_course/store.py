@@ -6,9 +6,9 @@ from langchain_openai import OpenAIEmbeddings
 from langchain_course.config import COLLECTION_NAME, DB_PATH, RECORD_DB_PATH
 
 
-def get_vector_store(embeddings: OpenAIEmbeddings) -> Chroma:
+def get_vector_store(embeddings: OpenAIEmbeddings, collection_name: str = COLLECTION_NAME) -> Chroma:
     return Chroma(
-        collection_name=COLLECTION_NAME,
+        collection_name=collection_name,
         embedding_function=embeddings,
         persist_directory=str(DB_PATH),
         collection_metadata={"hnsw:space": "cosine"},
