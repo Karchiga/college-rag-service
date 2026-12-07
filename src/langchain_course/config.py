@@ -9,6 +9,8 @@ RECORD_DB_PATH = BASE_DIR / "record_manager.sqlite"
 
 COLLECTION_NAME = "college"
 
+MAX_HISTORY_TOKENS = 1000
+
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 CHAT_MODEL = "openrouter/free"
 EMBEDDING_MODEL = "nvidia/nemotron-3.5-embed-1b:free"

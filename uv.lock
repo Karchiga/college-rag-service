@@ -1478,6 +1478,7 @@ dependencies = [
     { name = "langchain-mistralai" },
     { name = "langchain-openai" },
     { name = "langchain-text-splitters" },
+    { name = "langgraph" },
     { name = "sqlalchemy", extra = ["asyncio"] },
 ]
 
@@ -1491,6 +1492,7 @@ requires-dist = [
     { name = "langchain-mistralai", specifier = ">=1.2.0" },
     { name = "langchain-openai", specifier = ">=1.8.5" },
     { name = "langchain-text-splitters", specifier = ">=1.2.0" },
+    { name = "langgraph", specifier = ">=1.2.24" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.1.9" },
 ]
 

@@ -1,4 +1,4 @@
-from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
 from langchain_course.config import ADMISSIONS_CONTACTS
 
@@ -14,6 +14,8 @@ SYSTEM_PROMPT = """Ты КитGPT, виртуальный помощник Ко�
 «документы», «база знаний», «источники» и фразы вроде «в контексте указано» или «согласно данным». \
 Отвечай так, будто знаешь это сам.
 - Не используй разметку Markdown (звёздочки, решётки), пиши обычным текстом.
+- - Учитывай предыдущие реплики диалога: если вопрос уточняющий («а сколько он длится?», \
+«а на другую специальность?»), отвечай с учётом темы разговора.
 
 Если ответа нет:
 - Если в блоке «Информация» нет точного ответа на вопрос или там стоит пометка [УТОЧНИТЬ], \
@@ -35,5 +37,6 @@ SYSTEM_PROMPT = """Ты КитGPT, виртуальный помощник Ко�
 
 answer_prompt = ChatPromptTemplate.from_messages([
     ("system", SYSTEM_PROMPT),
+    MessagesPlaceholder("history"),
     ("human", "{question}"),
 ]).partial(contacts=ADMISSIONS_CONTACTS)
