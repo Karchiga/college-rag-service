@@ -16,6 +16,7 @@ dependencies = [
     "langchain-text-splitters>=1.2.0",
     "langgraph>=1.2.24",
     "python-dotenv>=1.2.4",
+    "redis>=8.2.0",
     "sqlalchemy[asyncio]>=2.1.9",
     "uvicorn[standard]>=0.55.0",
 ]

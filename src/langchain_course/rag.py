@@ -1,12 +1,10 @@
 import asyncio
 import logging
 import re
-import uuid
 
 from langchain_core.messages import AIMessage, HumanMessage, trim_messages
 from langchain_core.output_parsers import StrOutputParser
 from langchain_openai import ChatOpenAI
-from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, MessagesState, StateGraph
 
 from langchain_course.client import get_embeddings, get_llm
@@ -19,8 +17,8 @@ logger = logging.getLogger(__name__)
 
 
 class ChatState(MessagesState):
-    query: str    
-    context: str   
+    query: str
+    context: str
 
 
 def extract_query(text: str) -> str:
@@ -32,20 +30,27 @@ def format_docs(docs) -> str:
     return "\n\n".join(doc.page_content for doc in docs)
 
 
-def build_trimmer(): # подправить
+def build_trimmer():
     trimmer = trim_messages(
         max_tokens=MAX_HISTORY_TOKENS,
         strategy="last",
-        token_counter=ChatOpenAI(model="gpt-4o", api_key=get_api_key()),
+        # Запросов к модели нет: ChatOpenAI нужен только для подсчёта токенов (tiktoken).
+        # У имён вроде openrouter/free нет своей схемы подсчёта, поэтому токенизатор задан явно.
+        token_counter=ChatOpenAI(
+            model=CHAT_MODEL,
+            base_url=OPENROUTER_BASE_URL,
+            api_key=get_api_key(),
+            tiktoken_model_name="gpt-4o",
+        ),
         include_system=True,
         allow_partial=False,
         start_on="human",
     )
-    trimmer.invoke([HumanMessage(content="прогрев")])  
+    trimmer.invoke([HumanMessage(content="прогрев")])
     return trimmer
 
 
-def build_graph(profile: Profile, llm, embeddings, trimmer, checkpointer):
+def build_graph(profile: Profile, llm, embeddings, trimmer):
     retriever = get_vector_store(embeddings, profile.collection).as_retriever(
         search_kwargs={"k": 4}
     )
@@ -53,11 +58,11 @@ def build_graph(profile: Profile, llm, embeddings, trimmer, checkpointer):
     answerer = make_answer_prompt(profile) | llm | StrOutputParser()
 
     async def rewrite(state: ChatState):
-        *history, question = state["messages"]   
+        *history, question = state["messages"]
         query = await rewriter.ainvoke(
             {"question": question.content, "history": trimmer.invoke(history)}
         )
-        query = query or question.content         
+        query = query or question.content
         logger.debug("Поисковый запрос: %s", query)
         return {"query": query}
 
@@ -82,30 +87,32 @@ def build_graph(profile: Profile, llm, embeddings, trimmer, checkpointer):
     builder.add_edge("rewrite", "retrieve")
     builder.add_edge("retrieve", "generate")
     builder.add_edge("generate", END)
-    return builder.compile(checkpointer=checkpointer)
+    return builder.compile()   # история приходит во входных данных и хранится в Redis
 
 
-def build_graphs(checkpointer) -> dict:
+def build_graphs() -> dict:
     """По одному графу на каждый профиль; модели и токенизатор общие."""
     llm = get_llm()
     embeddings = get_embeddings()
     trimmer = build_trimmer()
     return {
-        key: build_graph(profile, llm, embeddings, trimmer, checkpointer)
+        key: build_graph(profile, llm, embeddings, trimmer)
         for key, profile in PROFILES.items()
     }
 
 
 async def _cli() -> None:
-    graph = build_graphs(MemorySaver())["kit"]
-    config = {"configurable": {"thread_id": uuid.uuid4().hex}}
+    graph = build_graphs()["kit"]
+    history: list = []   # в консольном режиме история хранится в списке, без Redis
     while True:
         question = input("Вопрос (пустая строка для выхода): ").strip()
         if not question:
             break
-        result = await graph.ainvoke({"messages": [HumanMessage(content=question)]}, config)
+        result = await graph.ainvoke({"messages": [*history, HumanMessage(content=question)]})
+        answer = result["messages"][-1].content
+        history += [HumanMessage(content=question), AIMessage(content=answer)]
         print(f"[поисковый запрос] {result['query']}")
-        print(result["messages"][-1].content, "\n")
+        print(answer, "\n")
 
 
 def main() -> None:
