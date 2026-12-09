@@ -1,6 +1,7 @@
-import getpass
 import os
 from pathlib import Path
+
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).parent
 DATA_PATH = BASE_DIR / "data.txt"
@@ -23,4 +24,13 @@ ADMISSIONS_CONTACTS = (
 )
 
 def get_api_key() -> str:
-    return os.environ["OPENROUTER_API_KEY"]
+    load_dotenv()
+    key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError("Не задана переменная окружения OPENROUTER_API_KEY")
+    if not key.isascii():
+        raise RuntimeError(
+            "API-ключ содержит не ASCII-символы (например, русскую букву). "
+            "Скопируйте ключ заново и вставьте при английской раскладке."
+        )
+    return key

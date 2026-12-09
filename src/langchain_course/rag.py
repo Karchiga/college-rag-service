@@ -36,11 +36,7 @@ def build_trimmer(): # подправить
     trimmer = trim_messages(
         max_tokens=MAX_HISTORY_TOKENS,
         strategy="last",
-        token_counter=ChatOpenAI( 
-            model=CHAT_MODEL,
-            base_url=OPENROUTER_BASE_URL,
-            api_key=get_api_key()
-        ),
+        token_counter=ChatOpenAI(model="gpt-4o", api_key=get_api_key()),
         include_system=True,
         allow_partial=False,
         start_on="human",

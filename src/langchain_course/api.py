@@ -1,6 +1,5 @@
 import json
 import logging
-import os
 from contextlib import asynccontextmanager
 from typing import Annotated
 
@@ -11,25 +10,29 @@ from langchain_core.messages import AIMessageChunk, HumanMessage
 from langgraph.checkpoint.memory import MemorySaver
 from pydantic import BaseModel, ConfigDict, Field
 
+from langchain_course.config import get_api_key
 from langchain_course.profiles import PROFILES, Profile
 from langchain_course.rag import build_graphs
 
 logger = logging.getLogger(__name__)
 
-SESSION_ID_PATTERN = r"^[A-Za-z0-9_-]{8,64}$"
+SESSION_ID_PATTERN = r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
 MAX_MESSAGE_LENGTH = 500
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    if not os.environ.get("OPENROUTER_API_KEY"):
-        raise RuntimeError("Не задана переменная окружения OPENROUTER_API_KEY")
+    get_api_key()   
     app.state.checkpointer = MemorySaver()         
     app.state.graphs = build_graphs(app.state.checkpointer)
     yield
 
 
-app = FastAPI(title="КитGPT API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(
+    title="КитGPT API", 
+    version="1.0.0", 
+    lifespan=lifespan
+    )
 
 
 def get_profile(x_site_key: Annotated[str | None, Header()] = None) -> Profile:
@@ -53,7 +56,7 @@ class ChatRequest(BaseModel):
 
 
 def sse(event: str, data: dict) -> str:
-    """Формат Server-Sent Events: JSON в одной строке, поэтому переносы строк не ломают поток. эту функцию сделал клод"""
+    """Формат Server-Sent Events: JSON в одной строке, поэтому переносы строк не ломают поток."""
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
